@@ -1504,6 +1504,67 @@ entries:
   modulariot:
   - apiVersion: v2
     appVersion: 0.5.20
+    created: "2026-11-29T23:53:04.203068531Z"
+    dependencies:
+    - condition: miot-docs.enabled
+      name: miot-docs
+      repository: file://../miot-docs
+      version: 0.1.1
+    - condition: miot-web-site.enabled
+      name: miot-web-site
+      repository: file://../miot-web-site
+      version: 0.1.0
+    - condition: miot-app.enabled
+      name: miot-app
+      repository: file://../miot-app
+      version: 0.3.3
+    - condition: miot-modulith.enabled
+      name: miot-modulith
+      repository: file://../miot-modulith
+      version: 0.8.0
+    - alias: miot-symptoms-engine
+      condition: miot-symptoms-engine.enabled
+      name: miot-modulith
+      repository: file://../miot-modulith
+      version: 0.8.0
+    - condition: miot-harness.enabled
+      name: miot-harness
+      repository: file://../miot-harness
+      version: 0.8.0
+    - condition: miot-observability.enabled
+      name: miot-observability
+      repository: file://../miot-observability
+      version: 0.1.0
+    - condition: miot-dashboard-server.enabled
+      name: miot-dashboard-server
+      repository: file://../miot-dashboard-server
+      version: 0.1.2
+    - condition: trama-server.enabled
+      name: trama-server
+      repository: file://../trama-server
+      version: 0.1.0
+    description: An umbrella Helm chart for ModularIoT platform - includes docs, website,
+      and main app
+    digest: 0d112cb0321ab43afb1b2045d3a6c5c1c646ad014f5e96ae18d11aaf76eab923
+    home: https://github.com/microboxlabs/modulariot
+    keywords:
+    - modulariot
+    - iot
+    - platform
+    - umbrella
+    maintainers:
+    - email: dev@microboxlabs.com
+      name: MicroboxLabs
+      url: https://microboxlabs.com
+    name: modulariot
+    sources:
+    - https://github.com/microboxlabs/modulariot
+    type: application
+    urls:
+    - https://github.com/microboxlabs/helm-charts/releases/download/modulariot-0.14.0/modulariot-0.14.0.tgz
+    version: 0.14.0
+  - apiVersion: v2
+    appVersion: 0.5.20
     created: "2026-11-08T02:06:22.24685242Z"
     dependencies:
     - condition: miot-docs.enabled
@@ -2381,4 +2442,28 @@ entries:
     urls:
     - quarkus-sse/quarkus-sse-0.1.0.tgz
     version: 0.1.0
-generated: "2026-11-08T02:06:22.247100563Z"
+  trama-server:
+  - apiVersion: v2
+    appVersion: 0.1.0
+    created: "2026-11-29T23:53:04.340527404Z"
+    description: A Helm chart for the Trama sharing server — shared boards, their
+      live queries and the web viewer
+    digest: e89b73bb0b6d6b33b66224e59a0157a8c0e28922cc4355e13f369a355de608c9
+    home: https://github.com/microboxlabs/modulariot-trama
+    keywords:
+    - modulariot
+    - trama
+    - dashboards
+    - rust
+    maintainers:
+    - email: dev@microboxlabs.com
+      name: MicroboxLabs
+      url: https://microboxlabs.com
+    name: trama-server
+    sources:
+    - https://github.com/microboxlabs/modulariot-trama
+    type: application
+    urls:
+    - https://github.com/microboxlabs/helm-charts/releases/download/trama-server-0.1.0/trama-server-0.1.0.tgz
+    version: 0.1.0
+generated: "2026-11-29T23:53:04.340661305Z"
