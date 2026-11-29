@@ -8,20 +8,26 @@ mapbox:
   existingSecret: trama-mapbox
 oidc:
   issuer: https://issuer.example.com/
-  audience: trama-api
+  audience:
+    - platform-app-client-id
   jwksUrl: https://issuer.example.com/.well-known/jwks.json
+  viewer:
+    clientId: platform-app-client-id
   claims:
     teams: ""
 identity: platform
 platform:
-  url: https://api.example.com
+  url: http://platform-api:8080
+  allowHttpHosts:
+    - platform-api
   teamUrl: https://app.example.com/team
 cors:
   origins:
     - https://trama.example.com
     - tauri://localhost
     - http://tauri.localhost
-trustProxy: true
+trustedProxies:
+  - 10.0.0.0/14
 persistence:
   size: 10Gi
   storageClass: standard-rwo
@@ -29,8 +35,6 @@ ingress:
   enabled: true
   className: nginx
   annotations:
-    nginx.ingress.kubernetes.io/proxy-buffering: "off"
-    nginx.ingress.kubernetes.io/proxy-read-timeout: "3600"
     nginx.ingress.kubernetes.io/proxy-body-size: 20m
   hosts:
     - host: trama.example.com

@@ -91,9 +91,19 @@ Arguments: (list name value)
 {{- end }}
 
 {{/*
+A list, or one string, joined with commas.
+*/}}
+{{- define "trama-server.csv" -}}
+{{- if kindIs "string" . }}{{ . }}{{ else }}{{ join "," (default (list) .) }}{{ end }}
+{{- end }}
+
+{{/*
 Non-secret server settings, as ConfigMap data.
 */}}
 {{- define "trama-server.config" -}}
+{{- if hasKey .Values "trustProxy" }}
+{{- fail "trustProxy was removed: the server stops on TRAMA_TRUST_PROXY. Set trustedProxies to the ingress pods' CIDR ranges." }}
+{{- end }}
 {{- $oidc := .Values.oidc -}}
 {{- $claims := $oidc.claims -}}
 {{- $platform := .Values.platform -}}
@@ -104,7 +114,8 @@ TRAMA_LOG_FORMAT: {{ .Values.logFormat | quote }}
 {{- include "trama-server.entryIfSet" (list "RUST_LOG" .Values.logLevel) }}
 {{- include "trama-server.entryIfSet" (list "TRAMA_PUBLIC_BASE_URL" .Values.publicBaseUrl) }}
 {{- include "trama-server.entryIfSet" (list "TRAMA_OIDC_ISSUER" $oidc.issuer) }}
-{{- include "trama-server.entryIfSet" (list "TRAMA_OIDC_AUDIENCE" $oidc.audience) }}
+{{- include "trama-server.entryIfSet" (list "TRAMA_OIDC_AUDIENCE" (include "trama-server.csv" $oidc.audience)) }}
+{{- include "trama-server.entryIfSet" (list "TRAMA_OIDC_AUTHORIZED_PARTIES" (include "trama-server.csv" $oidc.authorizedParties)) }}
 {{- include "trama-server.entryIfSet" (list "TRAMA_OIDC_JWKS_URL" $oidc.jwksUrl) }}
 {{- include "trama-server.entryIfSet" (list "TRAMA_OIDC_LEEWAY_SECONDS" $oidc.leewaySeconds) }}
 {{- include "trama-server.entryIfNotNull" (list "TRAMA_OIDC_TENANT_CLAIM" $claims.tenant) }}
@@ -118,17 +129,21 @@ TRAMA_LOG_FORMAT: {{ .Values.logFormat | quote }}
 {{- include "trama-server.entryIfSet" (list "TRAMA_IDENTITY" .Values.identity) }}
 {{- include "trama-server.entryIfSet" (list "TRAMA_DIRECTORY" .Values.directory) }}
 {{- include "trama-server.entryIfSet" (list "TRAMA_PLATFORM_URL" $platform.url) }}
+{{- include "trama-server.entryIfSet" (list "TRAMA_PLATFORM_ALLOW_HTTP_HOSTS" (include "trama-server.csv" $platform.allowHttpHosts)) }}
 {{- include "trama-server.entryIfSet" (list "TRAMA_PLATFORM_TEAM_URL" $platform.teamUrl) }}
 {{- include "trama-server.entryIfSet" (list "TRAMA_PLATFORM_CACHE_SECONDS" $platform.cacheSeconds) }}
 {{- include "trama-server.entryIfSet" (list "TRAMA_PLATFORM_CACHE_ENTRIES" $platform.cacheEntries) }}
 {{- include "trama-server.entryIfSet" (list "TRAMA_PLATFORM_TIMEOUT_SECONDS" $platform.timeoutSeconds) }}
-{{- include "trama-server.entryIfSet" (list "TRAMA_CORS_ORIGINS" (join "," .Values.cors.origins)) }}
-{{- include "trama-server.entryIfSet" (list "TRAMA_ALLOW_NETWORKS" (join "," .Values.allowNetworks)) }}
+{{- include "trama-server.entryIfSet" (list "TRAMA_PLATFORM_OFFLINE_GRACE_SECONDS" $platform.offlineGraceSeconds) }}
+{{- include "trama-server.entryIfSet" (list "TRAMA_CORS_ORIGINS" (include "trama-server.csv" .Values.cors.origins)) }}
+{{- include "trama-server.entryIfSet" (list "TRAMA_ALLOW_NETWORKS" (include "trama-server.csv" .Values.allowNetworks)) }}
 {{- include "trama-server.entryIfSet" (list "TRAMA_VIEWER_CSP" .Values.viewerCsp) }}
 {{- include "trama-server.entryIfSet" (list "TRAMA_KEEP_VERSIONS" .Values.keepVersions) }}
 {{- include "trama-server.entryIfSet" (list "TRAMA_VIEWER_GRACE_SECONDS" .Values.viewerGraceSeconds) }}
 {{- include "trama-server.entryIfSet" (list "TRAMA_MAX_RUNNING" .Values.maxRunning) }}
-{{- include "trama-server.entryIfSet" (list "TRAMA_TRUST_PROXY" .Values.trustProxy) }}
+{{- include "trama-server.entryIfSet" (list "TRAMA_TRUSTED_PROXIES" (include "trama-server.csv" .Values.trustedProxies)) }}
+{{- include "trama-server.entryIfSet" (list "TRAMA_TRUSTED_PROXY_HOPS" .Values.trustedProxyHops) }}
+{{- include "trama-server.entryIfSet" (list "TRAMA_SSE_HEARTBEAT_SECONDS" .Values.sseHeartbeatSeconds) }}
 {{- include "trama-server.entryIfSet" (list "TRAMA_RATE_PER_IP" .Values.ratePerIp) }}
 {{- include "trama-server.entryIfSet" (list "TRAMA_WRITES_PER_MINUTE" .Values.writesPerMinute) }}
 {{- end }}

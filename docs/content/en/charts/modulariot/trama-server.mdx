@@ -26,7 +26,8 @@ helm install trama microboxlabs/trama-server \
   --set secretKey.existingSecret=trama-secret-key \
   --set publicBaseUrl=https://trama.example.com \
   --set oidc.issuer=https://issuer.example.com/ \
-  --set oidc.audience=trama-api
+  --set oidc.audience={platform-app-client-id} \
+  --set oidc.viewer.clientId=platform-app-client-id
 ```
 
 ### As part of the umbrella chart
@@ -37,7 +38,8 @@ helm install modulariot microboxlabs/modulariot \
   --set trama-server.secretKey.existingSecret=trama-secret-key \
   --set trama-server.publicBaseUrl=https://trama.example.com \
   --set trama-server.oidc.issuer=https://issuer.example.com/ \
-  --set trama-server.oidc.audience=trama-api
+  --set trama-server.oidc.audience={platform-app-client-id} \
+  --set trama-server.oidc.viewer.clientId=platform-app-client-id
 ```
 
 ## What the chart fixes
@@ -93,30 +95,35 @@ Unset values are not rendered; the server default applies.
 | Parameter | Variable |
 |-----------|----------|
 | `publicBaseUrl` | `TRAMA_PUBLIC_BASE_URL` |
-| `oidc.issuer`, `oidc.audience`, `oidc.jwksUrl`, `oidc.leewaySeconds` | `TRAMA_OIDC_ISSUER`, `_AUDIENCE`, `_JWKS_URL`, `_LEEWAY_SECONDS` |
+| `oidc.issuer`, `oidc.jwksUrl`, `oidc.leewaySeconds` | `TRAMA_OIDC_ISSUER`, `_JWKS_URL`, `_LEEWAY_SECONDS` |
+| `oidc.audience` | `TRAMA_OIDC_AUDIENCE` (list of client ids; must include `oidc.viewer.clientId`) |
+| `oidc.authorizedParties` | `TRAMA_OIDC_AUTHORIZED_PARTIES` (list; empty: `azp` not checked) |
 | `oidc.claims.tenant`, `.email`, `.emailVerified`, `.name`, `.tenantName`, `.teams` | `TRAMA_OIDC_*_CLAIM`; `null` is unset, `""` is a value |
-| `oidc.viewer.clientId`, `oidc.viewer.scope` | `TRAMA_OIDC_VIEWER_CLIENT_ID`, `_SCOPE` |
+| `oidc.viewer.clientId`, `oidc.viewer.scope` | `TRAMA_OIDC_VIEWER_CLIENT_ID`, `_SCOPE`. Use the platform app's public client. |
 | `identity`, `directory` | `TRAMA_IDENTITY`, `TRAMA_DIRECTORY` |
-| `platform.url`, `.teamUrl`, `.cacheSeconds`, `.cacheEntries`, `.timeoutSeconds` | `TRAMA_PLATFORM_*` |
+| `platform.url`, `.teamUrl`, `.cacheSeconds`, `.cacheEntries`, `.timeoutSeconds`, `.offlineGraceSeconds` | `TRAMA_PLATFORM_*` |
+| `platform.allowHttpHosts` | `TRAMA_PLATFORM_ALLOW_HTTP_HOSTS` (list); lets `platform.url` be an in-cluster `http://` Service |
 | `cors.origins` | `TRAMA_CORS_ORIGINS` (list) |
 | `allowNetworks` | `TRAMA_ALLOW_NETWORKS` (list of CIDR) |
 | `viewerCsp` | `TRAMA_VIEWER_CSP` |
 | `keepVersions`, `viewerGraceSeconds`, `maxRunning` | `TRAMA_KEEP_VERSIONS`, `_VIEWER_GRACE_SECONDS`, `_MAX_RUNNING` |
-| `trustProxy`, `ratePerIp`, `writesPerMinute` | `TRAMA_TRUST_PROXY`, `_RATE_PER_IP`, `_WRITES_PER_MINUTE` |
+| `trustedProxies`, `trustedProxyHops` | `TRAMA_TRUSTED_PROXIES` (list of CIDR), `_TRUSTED_PROXY_HOPS` |
+| `sseHeartbeatSeconds` | `TRAMA_SSE_HEARTBEAT_SECONDS` |
+| `ratePerIp`, `writesPerMinute` | `TRAMA_RATE_PER_IP`, `_WRITES_PER_MINUTE` |
 | `logFormat`, `logLevel` | `TRAMA_LOG_FORMAT` (default `json`), `RUST_LOG` |
 
 For the desktop app, `cors.origins` needs `tauri://localhost` and `http://tauri.localhost` (Windows) next to the viewer origin.
 
 ## Ingress for event streams
 
-Viewers hold an event stream open; the server sends a comment every 15 s. Turn off response buffering and set the read timeout well above 15 s. Publishing sends bodies up to 16 MiB.
+The server sends a comment line on each event stream every `sseHeartbeatSeconds` (default 20) and the header `X-Accel-Buffering: no`. Controllers with a read timeout of 60 s or more and that honour that header need no stream annotations. Publishing sends bodies up to 16 MiB.
 
 | Controller | Annotations |
 |------------|-------------|
-| ingress-nginx | `nginx.ingress.kubernetes.io/proxy-buffering: "off"`, `nginx.ingress.kubernetes.io/proxy-read-timeout: "3600"`, `nginx.ingress.kubernetes.io/proxy-body-size: 20m` |
-| APISIX | `k8s.apisix.apache.org/upstream-read-timeout: 3600s`, `k8s.apisix.apache.org/upstream-send-timeout: 3600s` |
+| ingress-nginx | `nginx.ingress.kubernetes.io/proxy-body-size: 20m` (default 1m) |
+| APISIX | None with the default 60 s timeouts and no body limit |
 
-Set `trustProxy: true` behind an ingress so rate limits use `X-Forwarded-For`.
+Set `trustedProxies` to the ingress pods' CIDR ranges so rate limits use `X-Forwarded-For`. Empty: every request counts against the address of the ingress pod that forwards it. `trustProxy` was removed; the chart refuses it.
 
 ## Probes
 

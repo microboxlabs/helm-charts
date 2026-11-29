@@ -75,3 +75,66 @@ tests:
       - equal:
           path: data.TRAMA_CORS_ORIGINS
           value: tauri://localhost,http://tauri.localhost
+
+  - it: joins audiences, proxies and http hosts with commas
+    template: configmap.yaml
+    set:
+      oidc.audience: [platform-app, desktop-app]
+      oidc.authorizedParties: [platform-app]
+      platform.url: http://platform-api:8180
+      platform.allowHttpHosts: [platform-api]
+      platform.offlineGraceSeconds: 600
+      trustedProxies: [10.0.0.0/14, 10.4.0.0/14]
+      trustedProxyHops: 2
+      sseHeartbeatSeconds: 15
+    asserts:
+      - equal:
+          path: data.TRAMA_OIDC_AUDIENCE
+          value: platform-app,desktop-app
+      - equal:
+          path: data.TRAMA_OIDC_AUTHORIZED_PARTIES
+          value: platform-app
+      - equal:
+          path: data.TRAMA_PLATFORM_ALLOW_HTTP_HOSTS
+          value: platform-api
+      - equal:
+          path: data.TRAMA_PLATFORM_OFFLINE_GRACE_SECONDS
+          value: "600"
+      - equal:
+          path: data.TRAMA_TRUSTED_PROXIES
+          value: 10.0.0.0/14,10.4.0.0/14
+      - equal:
+          path: data.TRAMA_TRUSTED_PROXY_HOPS
+          value: "2"
+      - equal:
+          path: data.TRAMA_SSE_HEARTBEAT_SECONDS
+          value: "15"
+
+  - it: accepts one audience as a string
+    template: configmap.yaml
+    set:
+      oidc.audience: platform-app
+    asserts:
+      - equal:
+          path: data.TRAMA_OIDC_AUDIENCE
+          value: platform-app
+
+  - it: leaves proxies and new settings unset by default
+    template: configmap.yaml
+    asserts:
+      - notExists:
+          path: data.TRAMA_TRUSTED_PROXIES
+      - notExists:
+          path: data.TRAMA_TRUST_PROXY
+      - notExists:
+          path: data.TRAMA_OIDC_AUDIENCE
+      - notExists:
+          path: data.TRAMA_SSE_HEARTBEAT_SECONDS
+
+  - it: refuses the removed trustProxy value
+    template: deployment.yaml
+    set:
+      trustProxy: true
+    asserts:
+      - failedTemplate:
+          errorPattern: trustProxy was removed

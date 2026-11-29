@@ -16,6 +16,12 @@ WARNING: persistence is off. Shares, connections and credentials are on an empty
 
 WARNING: oidc.issuer and oidc.audience are required; without them the server exits at startup.
 {{- end }}
+{{- with .Values.oidc.viewer.clientId }}
+{{- if not (has . (splitList "," (include "trama-server.csv" $.Values.oidc.audience))) }}
+
+WARNING: oidc.viewer.clientId is not in oidc.audience; the server refuses the viewer's ID tokens.
+{{- end }}
+{{- end }}
 {{- if not .Values.publicBaseUrl }}
 
 NOTE: publicBaseUrl is unset, so share links point at http://127.0.0.1:8787.
