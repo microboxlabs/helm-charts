@@ -22,6 +22,15 @@ WARNING: oidc.issuer and oidc.audience are required; without them the server exi
 WARNING: oidc.viewer.clientId is not in oidc.audience; the server refuses the viewer's ID tokens.
 {{- end }}
 {{- end }}
+{{- if .Values.downloads.enabled }}
+
+Downloads: {{ .Values.publicBaseUrl | default "http://127.0.0.1:8787" }}/downloads/latest.json
+{{- if .Values.downloads.releaseToken.existingSecret }}
+Release API on, token from Secret {{ .Values.downloads.releaseToken.existingSecret }}, key {{ .Values.downloads.releaseToken.existingSecretKey }}.
+{{- else }}
+Release API off: set downloads.releaseToken.existingSecret to publish from CI.
+{{- end }}
+{{- end }}
 {{- if not .Values.publicBaseUrl }}
 
 NOTE: publicBaseUrl is unset, so share links point at http://127.0.0.1:8787.

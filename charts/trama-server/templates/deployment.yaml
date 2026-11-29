@@ -84,6 +84,11 @@ spec:
             - name: secret-key
               mountPath: /var/run/trama
               readOnly: true
+            {{- if and .Values.downloads.enabled .Values.downloads.releaseToken.existingSecret }}
+            - name: release-token
+              mountPath: /var/run/trama-release
+              readOnly: true
+            {{- end }}
             # SQLite temporary files; the root filesystem is read-only.
             - name: tmp
               mountPath: /tmp
@@ -105,6 +110,15 @@ spec:
             items:
               - key: {{ .Values.secretKey.existingSecretKey }}
                 path: secret-key
+        {{- if and .Values.downloads.enabled .Values.downloads.releaseToken.existingSecret }}
+        - name: release-token
+          secret:
+            secretName: {{ .Values.downloads.releaseToken.existingSecret }}
+            defaultMode: 0440
+            items:
+              - key: {{ .Values.downloads.releaseToken.existingSecretKey }}
+                path: release-token
+        {{- end }}
         - name: tmp
           emptyDir: {}
         {{- with .Values.volumes }}

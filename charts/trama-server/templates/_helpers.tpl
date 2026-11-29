@@ -101,6 +101,10 @@ A list, or one string, joined with commas.
 Non-secret server settings, as ConfigMap data.
 */}}
 {{- define "trama-server.config" -}}
+{{- $downloads := .Values.downloads -}}
+{{- if and $downloads.releaseToken.existingSecret (not $downloads.enabled) }}
+{{- fail "downloads.releaseToken.existingSecret needs downloads.enabled: true" }}
+{{- end }}
 {{- if hasKey .Values "trustProxy" }}
 {{- fail "trustProxy was removed: the server stops on TRAMA_TRUST_PROXY. Set trustedProxies to the ingress pods' CIDR ranges." }}
 {{- end }}
@@ -146,4 +150,16 @@ TRAMA_LOG_FORMAT: {{ .Values.logFormat | quote }}
 {{- include "trama-server.entryIfSet" (list "TRAMA_SSE_HEARTBEAT_SECONDS" .Values.sseHeartbeatSeconds) }}
 {{- include "trama-server.entryIfSet" (list "TRAMA_RATE_PER_IP" .Values.ratePerIp) }}
 {{- include "trama-server.entryIfSet" (list "TRAMA_WRITES_PER_MINUTE" .Values.writesPerMinute) }}
+{{- if $downloads.enabled }}
+TRAMA_DOWNLOADS_ENABLED: "true"
+{{- include "trama-server.entryIfSet" (list "TRAMA_DOWNLOADS_DIR" $downloads.dir) }}
+{{- include "trama-server.entryIfSet" (list "TRAMA_DOWNLOADS_MAX_FILE_MB" $downloads.maxFileMb) }}
+{{- include "trama-server.entryIfSet" (list "TRAMA_DOWNLOADS_MAX_VERSION_MB" $downloads.maxVersionMb) }}
+{{- include "trama-server.entryIfSet" (list "TRAMA_DOWNLOADS_KEEP_VERSIONS" $downloads.keepVersions) }}
+{{- include "trama-server.entryIfSet" (list "TRAMA_DOWNLOADS_PER_MINUTE" $downloads.perMinute) }}
+{{- include "trama-server.entryIfSet" (list "TRAMA_RELEASE_REQUESTS_PER_MINUTE" $downloads.releaseRequestsPerMinute) }}
+{{- if $downloads.releaseToken.existingSecret }}
+TRAMA_RELEASE_TOKEN_FILE: "/var/run/trama-release/release-token"
+{{- end }}
+{{- end }}
 {{- end }}

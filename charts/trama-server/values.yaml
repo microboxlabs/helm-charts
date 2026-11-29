@@ -129,6 +129,34 @@ mapbox:
   existingSecretKey: "mapbox-public-token"
 
 # =============================================================================
+# Desktop downloads (/downloads) and the release API
+# =============================================================================
+
+# Installers and updater files, on the data volume. Size persistence for
+# keepVersions × the files of one version (about 60 MB for macOS) plus one
+# staged version.
+downloads:
+  enabled: false            # TRAMA_DOWNLOADS_ENABLED
+  dir: ""                   # TRAMA_DOWNLOADS_DIR; <persistence.mountPath>/downloads
+  maxFileMb: null           # TRAMA_DOWNLOADS_MAX_FILE_MB; 100
+  maxVersionMb: null        # TRAMA_DOWNLOADS_MAX_VERSION_MB; 300
+  keepVersions: null        # TRAMA_DOWNLOADS_KEEP_VERSIONS; 5
+  perMinute: null           # TRAMA_DOWNLOADS_PER_MINUTE; 60
+  releaseRequestsPerMinute: null  # TRAMA_RELEASE_REQUESTS_PER_MINUTE; 20
+  # Bearer token CI publishes releases with, 32+ characters. Mounted as a file
+  # and read through TRAMA_RELEASE_TOKEN_FILE. Empty existingSecret: no release
+  # API. The chart never creates it.
+  releaseToken:
+    existingSecret: ""
+    existingSecretKey: "release-token"
+  # A second Ingress for /api/admin/downloads, with the main ingress's class,
+  # hosts and TLS plus these annotations. Use it to allow bodies above
+  # maxFileMb and to turn off request buffering on that path only.
+  uploadIngress:
+    enabled: false
+    annotations: {}
+
+# =============================================================================
 # Server configuration
 # =============================================================================
 

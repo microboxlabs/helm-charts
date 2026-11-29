@@ -125,6 +125,38 @@ The server sends a comment line on each event stream every `sseHeartbeatSeconds`
 
 Set `trustedProxies` to the ingress pods' CIDR ranges so rate limits use `X-Forwarded-For`. Empty: every request counts against the address of the ingress pod that forwards it. `trustProxy` was removed; the chart refuses it.
 
+## Downloads and the release API
+
+`downloads.enabled` serves desktop installers and updates at `/downloads/` from the data volume. With `downloads.releaseToken.existingSecret`, CI uploads and publishes releases at `/api/admin/downloads/`. The server's SHARING.md, section Downloads, has the endpoints.
+
+| Parameter | Variable | Default |
+|-----------|----------|---------|
+| `downloads.enabled` | `TRAMA_DOWNLOADS_ENABLED` | `false` |
+| `downloads.dir` | `TRAMA_DOWNLOADS_DIR` | `<mountPath>/downloads` |
+| `downloads.maxFileMb`, `downloads.maxVersionMb` | `TRAMA_DOWNLOADS_MAX_FILE_MB`, `_MAX_VERSION_MB` | `100`, `300` |
+| `downloads.keepVersions` | `TRAMA_DOWNLOADS_KEEP_VERSIONS` | `5` |
+| `downloads.perMinute`, `downloads.releaseRequestsPerMinute` | `TRAMA_DOWNLOADS_PER_MINUTE`, `TRAMA_RELEASE_REQUESTS_PER_MINUTE` | `60`, `20` |
+| `downloads.releaseToken.existingSecret`, `.existingSecretKey` | Mounted at `/var/run/trama-release/release-token`, `TRAMA_RELEASE_TOKEN_FILE` | `""` (no release API), `release-token` |
+| `downloads.uploadIngress.enabled`, `.annotations` | A second Ingress for `/api/admin/downloads` | `false`, `{}` |
+
+Create the token Secret (32+ characters) and put the same value in the repository secret `TRAMA_RELEASE_TOKEN`:
+
+```bash
+kubectl create secret generic <release token secret> \
+  --from-literal=release-token="$(openssl rand -hex 32)"
+```
+
+**Volume size.** One macOS version is about 60 MB (DMG and updater archive). Plan for `keepVersions` + 1 staged version: about 360 MB with the defaults, next to the boards' data.
+
+**Ingress.** Downloads are `GET` requests and need no annotations. Uploads send files up to `maxFileMb`.
+
+| Controller | Setting |
+|------------|---------|
+| ingress-nginx | `downloads.uploadIngress.enabled: true` with `nginx.ingress.kubernetes.io/proxy-body-size` above `maxFileMb` (for example `110m`) and `nginx.ingress.kubernetes.io/proxy-request-buffering: "off"`. The upload Ingress takes the main Ingress's class, hosts, TLS and annotations except `cert-manager.io/*`. |
+| APISIX | No upload Ingress needed when APISIX keeps its default `client_max_body_size: 0` (no limit). |
+
+One replica serves the files: a rollout cuts downloads in progress. Browsers and the updater can resume with range requests.
+
 ## Probes
 
 Both probes call `/healthz`, which does not read the databases.
