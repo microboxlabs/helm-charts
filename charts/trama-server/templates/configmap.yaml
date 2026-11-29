@@ -1,0 +1,8 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "trama-server.fullname" . }}
+  labels:
+    {{- include "trama-server.labels" . | nindent 4 }}
+data:
+  {{- include "trama-server.config" . | nindent 2 }}

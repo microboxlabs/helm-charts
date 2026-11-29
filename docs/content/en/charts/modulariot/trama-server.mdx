@@ -1,0 +1,162 @@
+# trama-server Chart
+
+Deploys the Trama sharing server: shared boards, their live queries over
+Server-Sent Events, and the web viewer at `<publicBaseUrl>/<shareId>`.
+
+## Prerequisites
+
+- Kubernetes 1.20+ and Helm 3.0+
+- A ReadWriteOnce storage class
+- An OIDC issuer that signs RS256 tokens
+- A Secret with the credentials encryption key (32+ characters)
+
+## Installation
+
+Create the key Secret first. Keep a copy of the key: without it the stored credentials cannot be read.
+
+```bash
+kubectl create secret generic trama-secret-key \
+  --from-literal=secret-key="$(openssl rand -base64 48)"
+```
+
+### Standalone
+
+```bash
+helm install trama microboxlabs/trama-server \
+  --set secretKey.existingSecret=trama-secret-key \
+  --set publicBaseUrl=https://trama.example.com \
+  --set oidc.issuer=https://issuer.example.com/ \
+  --set oidc.audience={platform-app-client-id} \
+  --set oidc.viewer.clientId=platform-app-client-id
+```
+
+### As part of the umbrella chart
+
+```bash
+helm install modulariot microboxlabs/modulariot \
+  --set trama-server.enabled=true \
+  --set trama-server.secretKey.existingSecret=trama-secret-key \
+  --set trama-server.publicBaseUrl=https://trama.example.com \
+  --set trama-server.oidc.issuer=https://issuer.example.com/ \
+  --set trama-server.oidc.audience={platform-app-client-id} \
+  --set trama-server.oidc.viewer.clientId=platform-app-client-id
+```
+
+## What the chart fixes
+
+| Item | Value |
+|------|-------|
+| Replicas | `1`, strategy `Recreate`. SQLite, images and pollers allow one process. |
+| Filesystem | Read-only root; `/data` (claim) and `/tmp` (emptyDir) are writable. |
+| User | `65532`, no capabilities, `RuntimeDefault` seccomp. |
+| Key | Mounted from the Secret at `/var/run/trama/secret-key` (`TRAMA_SECRET_KEY_FILE`). |
+| Claim | Annotated `helm.sh/resource-policy: keep` while `persistence.keep` is true. |
+
+## Parameters
+
+### Image and pod
+
+| Parameter | Description | Default |
+|-----------|-------------|---------|
+| `image.repository` | Image repository | `ghcr.io/microboxlabs/trama-server` |
+| `image.tag` | Image tag; pin `sha-<short>` or a version | `latest` |
+| `image.pullPolicy` | Pull policy | `Always` |
+| `service.port` | Container and Service port (`TRAMA_BIND`) | `8787` |
+| `resources` | Requests and limits | `{}` |
+| `serviceAccount.create` / `.automount` | Service account; the server does not call the API | `true` / `false` |
+| `extraEnv` / `extraEnvFrom` | Appended verbatim | `[]` |
+
+### Storage
+
+| Parameter | Description | Default |
+|-----------|-------------|---------|
+| `persistence.enabled` | Claim a volume instead of an emptyDir | `true` |
+| `persistence.size` | Claim size | `5Gi` |
+| `persistence.storageClass` | Storage class | `""` (cluster default) |
+| `persistence.existingClaim` | Use this claim | `""` |
+| `persistence.keep` | Keep the claim on uninstall | `true` |
+| `persistence.mountPath` | `TRAMA_DATA_DIR` | `/data` |
+
+### Secrets
+
+| Parameter | Description | Default |
+|-----------|-------------|---------|
+| `secretKey.existingSecret` | Secret with the encryption key | `<fullname>-secret-key` |
+| `secretKey.existingSecretKey` | Key in that Secret | `secret-key` |
+| `mapbox.existingSecret` | Secret with a public `pk.` token (`TRAMA_MAPBOX_PUBLIC_TOKEN`) | `""` (no tiles) |
+| `mapbox.existingSecretKey` | Key in that Secret | `mapbox-public-token` |
+
+Restrict the Mapbox token to the viewer origin in the Mapbox account.
+
+### Server settings
+
+Unset values are not rendered; the server default applies.
+
+| Parameter | Variable |
+|-----------|----------|
+| `publicBaseUrl` | `TRAMA_PUBLIC_BASE_URL` |
+| `oidc.issuer`, `oidc.jwksUrl`, `oidc.leewaySeconds` | `TRAMA_OIDC_ISSUER`, `_JWKS_URL`, `_LEEWAY_SECONDS` |
+| `oidc.audience` | `TRAMA_OIDC_AUDIENCE` (list of client ids; must include `oidc.viewer.clientId`) |
+| `oidc.authorizedParties` | `TRAMA_OIDC_AUTHORIZED_PARTIES` (list; empty: `azp` not checked) |
+| `oidc.claims.tenant`, `.email`, `.emailVerified`, `.name`, `.tenantName`, `.teams` | `TRAMA_OIDC_*_CLAIM`; `null` is unset, `""` is a value |
+| `oidc.viewer.clientId`, `oidc.viewer.scope` | `TRAMA_OIDC_VIEWER_CLIENT_ID`, `_SCOPE`. Use the platform app's public client. |
+| `identity`, `directory` | `TRAMA_IDENTITY`, `TRAMA_DIRECTORY` |
+| `platform.url`, `.teamUrl`, `.cacheSeconds`, `.cacheEntries`, `.timeoutSeconds`, `.offlineGraceSeconds` | `TRAMA_PLATFORM_*` |
+| `platform.allowHttpHosts` | `TRAMA_PLATFORM_ALLOW_HTTP_HOSTS` (list); lets `platform.url` be an in-cluster `http://` Service |
+| `cors.origins` | `TRAMA_CORS_ORIGINS` (list) |
+| `allowNetworks` | `TRAMA_ALLOW_NETWORKS` (list of CIDR) |
+| `viewerCsp` | `TRAMA_VIEWER_CSP` |
+| `keepVersions`, `viewerGraceSeconds`, `maxRunning` | `TRAMA_KEEP_VERSIONS`, `_VIEWER_GRACE_SECONDS`, `_MAX_RUNNING` |
+| `trustedProxies`, `trustedProxyHops` | `TRAMA_TRUSTED_PROXIES` (list of CIDR), `_TRUSTED_PROXY_HOPS` |
+| `sseHeartbeatSeconds` | `TRAMA_SSE_HEARTBEAT_SECONDS` |
+| `ratePerIp`, `writesPerMinute` | `TRAMA_RATE_PER_IP`, `_WRITES_PER_MINUTE` |
+| `logFormat`, `logLevel` | `TRAMA_LOG_FORMAT` (default `json`), `RUST_LOG` |
+
+For the desktop app, `cors.origins` needs `tauri://localhost` and `http://tauri.localhost` (Windows) next to the viewer origin.
+
+## Ingress for event streams
+
+The server sends a comment line on each event stream every `sseHeartbeatSeconds` (default 20) and the header `X-Accel-Buffering: no`. Controllers with a read timeout of 60 s or more and that honour that header need no stream annotations. Publishing sends bodies up to 16 MiB.
+
+| Controller | Annotations |
+|------------|-------------|
+| ingress-nginx | `nginx.ingress.kubernetes.io/proxy-body-size: 20m` (default 1m) |
+| APISIX | None with the default 60 s timeouts and no body limit |
+
+Set `trustedProxies` to the ingress pods' CIDR ranges so rate limits use `X-Forwarded-For`. Empty: every request counts against the address of the ingress pod that forwards it. `trustProxy` was removed; the chart refuses it.
+
+## Downloads and the release API
+
+`downloads.enabled` serves desktop installers and updates at `/downloads/` from the data volume. With `downloads.releaseToken.existingSecret`, CI uploads and publishes releases at `/api/admin/downloads/`. The server's SHARING.md, section Downloads, has the endpoints.
+
+| Parameter | Variable | Default |
+|-----------|----------|---------|
+| `downloads.enabled` | `TRAMA_DOWNLOADS_ENABLED` | `false` |
+| `downloads.dir` | `TRAMA_DOWNLOADS_DIR` | `<mountPath>/downloads` |
+| `downloads.maxFileMb`, `downloads.maxVersionMb` | `TRAMA_DOWNLOADS_MAX_FILE_MB`, `_MAX_VERSION_MB` | `100`, `300` |
+| `downloads.keepVersions` | `TRAMA_DOWNLOADS_KEEP_VERSIONS` | `5` |
+| `downloads.perMinute`, `downloads.releaseRequestsPerMinute` | `TRAMA_DOWNLOADS_PER_MINUTE`, `TRAMA_RELEASE_REQUESTS_PER_MINUTE` | `60`, `20` |
+| `downloads.releaseToken.existingSecret`, `.existingSecretKey` | Mounted at `/var/run/trama-release/release-token`, `TRAMA_RELEASE_TOKEN_FILE` | `""` (no release API), `release-token` |
+| `downloads.uploadIngress.enabled`, `.annotations` | A second Ingress for `/api/admin/downloads` | `false`, `{}` |
+
+Create the token Secret (32+ characters) and put the same value in the repository secret `TRAMA_RELEASE_TOKEN`:
+
+```bash
+kubectl create secret generic <release token secret> \
+  --from-literal=release-token="$(openssl rand -hex 32)"
+```
+
+**Volume size.** One macOS version is about 60 MB (DMG and updater archive). Plan for `keepVersions` + 1 staged version: about 360 MB with the defaults, next to the boards' data.
+
+**Ingress.** Downloads are `GET` requests and need no annotations. Uploads send files up to `maxFileMb`.
+
+| Controller | Setting |
+|------------|---------|
+| ingress-nginx | `downloads.uploadIngress.enabled: true` with `nginx.ingress.kubernetes.io/proxy-body-size` above `maxFileMb` (for example `110m`) and `nginx.ingress.kubernetes.io/proxy-request-buffering: "off"`. The upload Ingress takes the main Ingress's class, hosts, TLS and annotations except `cert-manager.io/*`. |
+| APISIX | No upload Ingress needed when APISIX keeps its default `client_max_body_size: 0` (no limit). |
+
+One replica serves the files: a rollout cuts downloads in progress. Browsers and the updater can resume with range requests.
+
+## Probes
+
+Both probes call `/healthz`, which does not read the databases.

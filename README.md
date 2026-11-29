@@ -34,6 +34,7 @@ helm install my-release microboxlabs/<chart-name>
 | `miot-stack` | Focused umbrella chart for the app and Quarkus modulith |
 | `miot-docs` | ModularIoT documentation site (Next.js/Nextra) |
 | `miot-web-site` | ModularIoT marketing website (Next.js) |
+| `trama-server` | Trama sharing server: shared boards and web viewer (Rust) |
 
 ### Custom Microservice Charts
 

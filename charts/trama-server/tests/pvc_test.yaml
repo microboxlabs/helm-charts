@@ -1,0 +1,16 @@
+---
+suite: trama-server claim
+templates:
+  - pvc.yaml
+tests:
+  - it: keeps the claim on uninstall
+    asserts:
+      - equal:
+          path: metadata.annotations["helm.sh/resource-policy"]
+          value: keep
+  - it: renders no claim when an existing one is named
+    set:
+      persistence.existingClaim: data
+    asserts:
+      - hasDocuments:
+          count: 0

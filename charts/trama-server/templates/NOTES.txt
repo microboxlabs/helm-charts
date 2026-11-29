@@ -1,0 +1,37 @@
+The Trama sharing server is deployed as {{ include "trama-server.fullname" . }}.
+
+In-cluster address:
+  http://{{ include "trama-server.fullname" . }}:{{ .Values.service.port }}
+
+Reach it from here:
+  kubectl port-forward svc/{{ include "trama-server.fullname" . }} {{ .Values.service.port }}:{{ .Values.service.port }} -n {{ .Release.Namespace }}
+  curl http://localhost:{{ .Values.service.port }}/healthz
+
+The credentials key is read from Secret {{ include "trama-server.secretKeySecretName" . }}, key {{ .Values.secretKey.existingSecretKey }}.
+{{- if not .Values.persistence.enabled }}
+
+WARNING: persistence is off. Shares, connections and credentials are on an emptyDir and are lost with the pod.
+{{- end }}
+{{- if not (and .Values.oidc.issuer .Values.oidc.audience) }}
+
+WARNING: oidc.issuer and oidc.audience are required; without them the server exits at startup.
+{{- end }}
+{{- with .Values.oidc.viewer.clientId }}
+{{- if not (has . (splitList "," (include "trama-server.csv" $.Values.oidc.audience))) }}
+
+WARNING: oidc.viewer.clientId is not in oidc.audience; the server refuses the viewer's ID tokens.
+{{- end }}
+{{- end }}
+{{- if .Values.downloads.enabled }}
+
+Downloads: {{ .Values.publicBaseUrl | default "http://127.0.0.1:8787" }}/downloads/latest.json
+{{- if .Values.downloads.releaseToken.existingSecret }}
+Release API on, token from Secret {{ .Values.downloads.releaseToken.existingSecret }}, key {{ .Values.downloads.releaseToken.existingSecretKey }}.
+{{- else }}
+Release API off: set downloads.releaseToken.existingSecret to publish from CI.
+{{- end }}
+{{- end }}
+{{- if not .Values.publicBaseUrl }}
+
+NOTE: publicBaseUrl is unset, so share links point at http://127.0.0.1:8787.
+{{- end }}
