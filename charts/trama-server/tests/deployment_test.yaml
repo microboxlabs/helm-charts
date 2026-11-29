@@ -1,0 +1,77 @@
+---
+suite: trama-server deployment
+templates:
+  - deployment.yaml
+  - configmap.yaml
+tests:
+  - it: runs one replica with Recreate
+    template: deployment.yaml
+    asserts:
+      - equal:
+          path: spec.replicas
+          value: 1
+      - equal:
+          path: spec.strategy.type
+          value: Recreate
+      - equal:
+          path: spec.template.spec.containers[0].securityContext.readOnlyRootFilesystem
+          value: true
+
+  - it: mounts the key from the default Secret name
+    template: deployment.yaml
+    release:
+      name: prod
+    asserts:
+      - contains:
+          path: spec.template.spec.volumes
+          content:
+            name: secret-key
+            secret:
+              secretName: prod-trama-server-secret-key
+              defaultMode: 0440
+              items:
+                - key: secret-key
+                  path: secret-key
+
+  - it: reads the Mapbox token only from a Secret
+    template: deployment.yaml
+    set:
+      mapbox.existingSecret: trama-mapbox
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: TRAMA_MAPBOX_PUBLIC_TOKEN
+            valueFrom:
+              secretKeyRef:
+                name: trama-mapbox
+                key: mapbox-public-token
+
+  - it: leaves unset settings to the server
+    template: configmap.yaml
+    asserts:
+      - notExists:
+          path: data.TRAMA_IDENTITY
+      - notExists:
+          path: data.TRAMA_OIDC_TEAMS_CLAIM
+      - equal:
+          path: data.TRAMA_BIND
+          value: 0.0.0.0:8787
+
+  - it: renders an empty claim name, which turns the feature off
+    template: configmap.yaml
+    set:
+      oidc.claims.teams: ""
+      identity: platform
+      platform.url: https://api.example.com
+      cors.origins: [tauri://localhost, http://tauri.localhost]
+    asserts:
+      - equal:
+          path: data.TRAMA_OIDC_TEAMS_CLAIM
+          value: ""
+      - equal:
+          path: data.TRAMA_IDENTITY
+          value: platform
+      - equal:
+          path: data.TRAMA_CORS_ORIGINS
+          value: tauri://localhost,http://tauri.localhost

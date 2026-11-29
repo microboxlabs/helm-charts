@@ -1,0 +1,50 @@
+image:
+  tag: sha-0000000
+  pullPolicy: IfNotPresent
+publicBaseUrl: https://trama.example.com
+secretKey:
+  existingSecret: trama-secret-key
+mapbox:
+  existingSecret: trama-mapbox
+oidc:
+  issuer: https://issuer.example.com/
+  audience: trama-api
+  jwksUrl: https://issuer.example.com/.well-known/jwks.json
+  claims:
+    teams: ""
+identity: platform
+platform:
+  url: https://api.example.com
+  teamUrl: https://app.example.com/team
+cors:
+  origins:
+    - https://trama.example.com
+    - tauri://localhost
+    - http://tauri.localhost
+trustProxy: true
+persistence:
+  size: 10Gi
+  storageClass: standard-rwo
+ingress:
+  enabled: true
+  className: nginx
+  annotations:
+    nginx.ingress.kubernetes.io/proxy-buffering: "off"
+    nginx.ingress.kubernetes.io/proxy-read-timeout: "3600"
+    nginx.ingress.kubernetes.io/proxy-body-size: 20m
+  hosts:
+    - host: trama.example.com
+      paths:
+        - path: /
+          pathType: Prefix
+  tls:
+    - secretName: trama-tls
+      hosts:
+        - trama.example.com
+resources:
+  requests:
+    cpu: 100m
+    memory: 256Mi
+  limits:
+    cpu: "1"
+    memory: 512Mi

@@ -1,0 +1,22 @@
+The Trama sharing server is deployed as {{ include "trama-server.fullname" . }}.
+
+In-cluster address:
+  http://{{ include "trama-server.fullname" . }}:{{ .Values.service.port }}
+
+Reach it from here:
+  kubectl port-forward svc/{{ include "trama-server.fullname" . }} {{ .Values.service.port }}:{{ .Values.service.port }} -n {{ .Release.Namespace }}
+  curl http://localhost:{{ .Values.service.port }}/healthz
+
+The credentials key is read from Secret {{ include "trama-server.secretKeySecretName" . }}, key {{ .Values.secretKey.existingSecretKey }}.
+{{- if not .Values.persistence.enabled }}
+
+WARNING: persistence is off. Shares, connections and credentials are on an emptyDir and are lost with the pod.
+{{- end }}
+{{- if not (and .Values.oidc.issuer .Values.oidc.audience) }}
+
+WARNING: oidc.issuer and oidc.audience are required; without them the server exits at startup.
+{{- end }}
+{{- if not .Values.publicBaseUrl }}
+
+NOTE: publicBaseUrl is unset, so share links point at http://127.0.0.1:8787.
+{{- end }}

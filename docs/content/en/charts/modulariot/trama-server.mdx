@@ -1,0 +1,123 @@
+# trama-server Chart
+
+Deploys the Trama sharing server: shared boards, their live queries over
+Server-Sent Events, and the web viewer at `<publicBaseUrl>/<shareId>`.
+
+## Prerequisites
+
+- Kubernetes 1.20+ and Helm 3.0+
+- A ReadWriteOnce storage class
+- An OIDC issuer that signs RS256 tokens
+- A Secret with the credentials encryption key (32+ characters)
+
+## Installation
+
+Create the key Secret first. Keep a copy of the key: without it the stored credentials cannot be read.
+
+```bash
+kubectl create secret generic trama-secret-key \
+  --from-literal=secret-key="$(openssl rand -base64 48)"
+```
+
+### Standalone
+
+```bash
+helm install trama microboxlabs/trama-server \
+  --set secretKey.existingSecret=trama-secret-key \
+  --set publicBaseUrl=https://trama.example.com \
+  --set oidc.issuer=https://issuer.example.com/ \
+  --set oidc.audience=trama-api
+```
+
+### As part of the umbrella chart
+
+```bash
+helm install modulariot microboxlabs/modulariot \
+  --set trama-server.enabled=true \
+  --set trama-server.secretKey.existingSecret=trama-secret-key \
+  --set trama-server.publicBaseUrl=https://trama.example.com \
+  --set trama-server.oidc.issuer=https://issuer.example.com/ \
+  --set trama-server.oidc.audience=trama-api
+```
+
+## What the chart fixes
+
+| Item | Value |
+|------|-------|
+| Replicas | `1`, strategy `Recreate`. SQLite, images and pollers allow one process. |
+| Filesystem | Read-only root; `/data` (claim) and `/tmp` (emptyDir) are writable. |
+| User | `65532`, no capabilities, `RuntimeDefault` seccomp. |
+| Key | Mounted from the Secret at `/var/run/trama/secret-key` (`TRAMA_SECRET_KEY_FILE`). |
+| Claim | Annotated `helm.sh/resource-policy: keep` while `persistence.keep` is true. |
+
+## Parameters
+
+### Image and pod
+
+| Parameter | Description | Default |
+|-----------|-------------|---------|
+| `image.repository` | Image repository | `ghcr.io/microboxlabs/trama-server` |
+| `image.tag` | Image tag; pin `sha-<short>` or a version | `latest` |
+| `image.pullPolicy` | Pull policy | `Always` |
+| `service.port` | Container and Service port (`TRAMA_BIND`) | `8787` |
+| `resources` | Requests and limits | `{}` |
+| `serviceAccount.create` / `.automount` | Service account; the server does not call the API | `true` / `false` |
+| `extraEnv` / `extraEnvFrom` | Appended verbatim | `[]` |
+
+### Storage
+
+| Parameter | Description | Default |
+|-----------|-------------|---------|
+| `persistence.enabled` | Claim a volume instead of an emptyDir | `true` |
+| `persistence.size` | Claim size | `5Gi` |
+| `persistence.storageClass` | Storage class | `""` (cluster default) |
+| `persistence.existingClaim` | Use this claim | `""` |
+| `persistence.keep` | Keep the claim on uninstall | `true` |
+| `persistence.mountPath` | `TRAMA_DATA_DIR` | `/data` |
+
+### Secrets
+
+| Parameter | Description | Default |
+|-----------|-------------|---------|
+| `secretKey.existingSecret` | Secret with the encryption key | `<fullname>-secret-key` |
+| `secretKey.existingSecretKey` | Key in that Secret | `secret-key` |
+| `mapbox.existingSecret` | Secret with a public `pk.` token (`TRAMA_MAPBOX_PUBLIC_TOKEN`) | `""` (no tiles) |
+| `mapbox.existingSecretKey` | Key in that Secret | `mapbox-public-token` |
+
+Restrict the Mapbox token to the viewer origin in the Mapbox account.
+
+### Server settings
+
+Unset values are not rendered; the server default applies.
+
+| Parameter | Variable |
+|-----------|----------|
+| `publicBaseUrl` | `TRAMA_PUBLIC_BASE_URL` |
+| `oidc.issuer`, `oidc.audience`, `oidc.jwksUrl`, `oidc.leewaySeconds` | `TRAMA_OIDC_ISSUER`, `_AUDIENCE`, `_JWKS_URL`, `_LEEWAY_SECONDS` |
+| `oidc.claims.tenant`, `.email`, `.emailVerified`, `.name`, `.tenantName`, `.teams` | `TRAMA_OIDC_*_CLAIM`; `null` is unset, `""` is a value |
+| `oidc.viewer.clientId`, `oidc.viewer.scope` | `TRAMA_OIDC_VIEWER_CLIENT_ID`, `_SCOPE` |
+| `identity`, `directory` | `TRAMA_IDENTITY`, `TRAMA_DIRECTORY` |
+| `platform.url`, `.teamUrl`, `.cacheSeconds`, `.cacheEntries`, `.timeoutSeconds` | `TRAMA_PLATFORM_*` |
+| `cors.origins` | `TRAMA_CORS_ORIGINS` (list) |
+| `allowNetworks` | `TRAMA_ALLOW_NETWORKS` (list of CIDR) |
+| `viewerCsp` | `TRAMA_VIEWER_CSP` |
+| `keepVersions`, `viewerGraceSeconds`, `maxRunning` | `TRAMA_KEEP_VERSIONS`, `_VIEWER_GRACE_SECONDS`, `_MAX_RUNNING` |
+| `trustProxy`, `ratePerIp`, `writesPerMinute` | `TRAMA_TRUST_PROXY`, `_RATE_PER_IP`, `_WRITES_PER_MINUTE` |
+| `logFormat`, `logLevel` | `TRAMA_LOG_FORMAT` (default `json`), `RUST_LOG` |
+
+For the desktop app, `cors.origins` needs `tauri://localhost` and `http://tauri.localhost` (Windows) next to the viewer origin.
+
+## Ingress for event streams
+
+Viewers hold an event stream open; the server sends a comment every 15 s. Turn off response buffering and set the read timeout well above 15 s. Publishing sends bodies up to 16 MiB.
+
+| Controller | Annotations |
+|------------|-------------|
+| ingress-nginx | `nginx.ingress.kubernetes.io/proxy-buffering: "off"`, `nginx.ingress.kubernetes.io/proxy-read-timeout: "3600"`, `nginx.ingress.kubernetes.io/proxy-body-size: 20m` |
+| APISIX | `k8s.apisix.apache.org/upstream-read-timeout: 3600s`, `k8s.apisix.apache.org/upstream-send-timeout: 3600s` |
+
+Set `trustProxy: true` behind an ingress so rate limits use `X-Forwarded-For`.
+
+## Probes
+
+Both probes call `/healthz`, which does not read the databases.

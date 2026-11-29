@@ -23,5 +23,8 @@ dependencies:
 - name: miot-dashboard-server
   repository: file://../miot-dashboard-server
   version: 0.1.2
-digest: sha256:7352b2551e63efbc9c27eaab3e83ad82b402e9fff89de71be58b70895d701e1b
-generated: "2026-11-07T22:49:15.019940959Z"
+- name: trama-server
+  repository: file://../trama-server
+  version: 0.1.0
+digest: sha256:7785e880fc44f786b972d7ee80907d9b0dc2490e2929ac41a890c81f2d183057
+generated: "2026-11-29T16:37:36.654968-03:00"

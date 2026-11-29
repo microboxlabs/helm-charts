@@ -1,0 +1,187 @@
+# Default values for trama-server.
+#
+# Keys map onto the TRAMA_* environment variables of trama-server. A key with a
+# concrete default is always rendered. A key set to `null` (or `""` for strings
+# that cannot be empty) is rendered only when set, so the server's own default
+# applies. Non-secret settings go to a ConfigMap; secrets only by reference.
+
+# SQLite files, images and in-memory pollers allow one process. The chart
+# always renders one replica with the Recreate strategy, so a rollout never
+# runs two pods on the same volume.
+
+image:
+  repository: ghcr.io/microboxlabs/trama-server
+  # `latest` moves; pin `sha-<short>` or a release version per environment.
+  pullPolicy: Always
+  tag: "latest"
+
+imagePullSecrets: []
+nameOverride: ""
+fullnameOverride: ""
+
+serviceAccount:
+  create: true
+  # The server does not call the Kubernetes API.
+  automount: false
+  annotations: {}
+  name: ""
+
+podAnnotations: {}
+podLabels: {}
+
+# The image runs as the distroless `nonroot` user (65532).
+podSecurityContext:
+  runAsNonRoot: true
+  fsGroup: 65532
+  fsGroupChangePolicy: OnRootMismatch
+  seccompProfile:
+    type: RuntimeDefault
+
+securityContext:
+  runAsNonRoot: true
+  runAsUser: 65532
+  runAsGroup: 65532
+  readOnlyRootFilesystem: true
+  allowPrivilegeEscalation: false
+  capabilities:
+    drop:
+      - ALL
+
+service:
+  type: ClusterIP
+  port: 8787
+
+# Viewer event streams stay open. Set the controller's read timeout above the
+# server's 15 s keep-alive and turn off response buffering; see the chart docs
+# for APISIX and ingress-nginx annotations.
+ingress:
+  enabled: false
+  className: ""
+  annotations: {}
+  hosts:
+    - host: trama.modulariot.local
+      paths:
+        - path: /
+          pathType: Prefix
+  tls: []
+
+resources: {}
+  # limits:
+  #   cpu: "1"
+  #   memory: 512Mi
+  # requests:
+  #   cpu: 100m
+  #   memory: 128Mi
+
+livenessProbe:
+  httpGet:
+    path: /healthz
+    port: http
+  initialDelaySeconds: 5
+  periodSeconds: 10
+  timeoutSeconds: 3
+  failureThreshold: 3
+readinessProbe:
+  httpGet:
+    path: /healthz
+    port: http
+  initialDelaySeconds: 2
+  periodSeconds: 10
+  timeoutSeconds: 3
+  failureThreshold: 3
+
+terminationGracePeriodSeconds: 30
+volumes: []
+volumeMounts: []
+nodeSelector: {}
+tolerations: []
+affinity: {}
+
+# Databases and files (TRAMA_DATA_DIR). With `enabled: false` the data lives in
+# an emptyDir and is lost with the pod.
+persistence:
+  enabled: true
+  existingClaim: ""
+  storageClass: ""
+  accessModes:
+    - ReadWriteOnce
+  size: 5Gi
+  annotations: {}
+  # Keep the claim on `helm uninstall`.
+  keep: true
+  mountPath: /data
+
+# =============================================================================
+# Secrets, by reference only
+# =============================================================================
+
+# Key that encrypts uploaded credentials, at least 32 characters. Mounted as a
+# file and read through TRAMA_SECRET_KEY_FILE. Empty existingSecret means
+# `<fullname>-secret-key`; the chart never creates it. Losing or changing the
+# key makes every stored credential unreadable.
+secretKey:
+  existingSecret: ""
+  existingSecretKey: "secret-key"
+
+# Public Mapbox token (`pk.`) for viewers of boards with a map. Optional.
+mapbox:
+  existingSecret: ""
+  existingSecretKey: "mapbox-public-token"
+
+# =============================================================================
+# Server configuration
+# =============================================================================
+
+publicBaseUrl: ""           # TRAMA_PUBLIC_BASE_URL, base of share links
+
+oidc:
+  issuer: ""                # TRAMA_OIDC_ISSUER
+  audience: ""              # TRAMA_OIDC_AUDIENCE
+  jwksUrl: ""               # TRAMA_OIDC_JWKS_URL; unset → issuer discovery
+  leewaySeconds: null       # TRAMA_OIDC_LEEWAY_SECONDS; null → 60
+  # Claim names. null → server default; "" is a value (turns the feature off
+  # for emailVerified, tenantName and teams).
+  claims:
+    tenant: null            # TRAMA_OIDC_TENANT_CLAIM; org_id
+    email: null             # TRAMA_OIDC_EMAIL_CLAIM; email
+    emailVerified: null     # TRAMA_OIDC_EMAIL_VERIFIED_CLAIM; email_verified
+    name: null              # TRAMA_OIDC_NAME_CLAIM; name
+    tenantName: null        # TRAMA_OIDC_TENANT_NAME_CLAIM; org_name
+    teams: null             # TRAMA_OIDC_TEAMS_CLAIM; teams
+  # Public client the web viewer signs in with (Authorization Code with PKCE).
+  viewer:
+    clientId: ""            # TRAMA_OIDC_VIEWER_CLIENT_ID
+    scope: ""               # TRAMA_OIDC_VIEWER_SCOPE; openid profile email
+
+identity: ""                # TRAMA_IDENTITY: claims (server default) or platform
+directory: ""               # TRAMA_DIRECTORY: local or platform
+
+# ModularIoT platform API, for `identity: platform`. https only.
+platform:
+  url: ""                   # TRAMA_PLATFORM_URL
+  teamUrl: ""               # TRAMA_PLATFORM_TEAM_URL
+  cacheSeconds: null        # TRAMA_PLATFORM_CACHE_SECONDS; 300
+  cacheEntries: null        # TRAMA_PLATFORM_CACHE_ENTRIES; 10000
+  timeoutSeconds: null      # TRAMA_PLATFORM_TIMEOUT_SECONDS; 5
+
+cors:
+  # Desktop app (`tauri://localhost`, `http://tauri.localhost` on Windows) and
+  # the viewer origin.
+  origins: []               # TRAMA_CORS_ORIGINS
+
+# CIDR ranges uploaded connections may reach although private.
+allowNetworks: []           # TRAMA_ALLOW_NETWORKS
+
+viewerCsp: ""               # TRAMA_VIEWER_CSP; computed per page
+keepVersions: null          # TRAMA_KEEP_VERSIONS; 5
+viewerGraceSeconds: null    # TRAMA_VIEWER_GRACE_SECONDS; 30
+maxRunning: null            # TRAMA_MAX_RUNNING; 32
+trustProxy: null            # TRAMA_TRUST_PROXY; false
+ratePerIp: null             # TRAMA_RATE_PER_IP; 20
+writesPerMinute: null       # TRAMA_WRITES_PER_MINUTE; 60
+logFormat: json             # TRAMA_LOG_FORMAT
+logLevel: ""                # RUST_LOG
+
+# Appended verbatim, for variables this chart does not model yet.
+extraEnv: []
+extraEnvFrom: []
