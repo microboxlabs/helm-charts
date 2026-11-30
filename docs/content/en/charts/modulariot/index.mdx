@@ -11,7 +11,6 @@ The umbrella chart includes the following sub-charts:
 | [miot-app](/en/charts/modulariot/miot-app) | Main Next.js application with authentication and IoT features |
 | [miot-docs](/en/charts/modulariot/miot-docs) | Documentation site built with Nextra |
 | [miot-dashboard-server](/en/charts/modulariot/miot-dashboard-server) | Persistence, identity and tenancy for embeddable dashboards — opt-in, default disabled |
-| [trama-server](/en/charts/modulariot/trama-server) | Trama sharing server: shared boards, live queries and the web viewer — opt-in, default disabled |
 | [miot-harness](/en/charts/modulariot/miot-harness) | Multi-agent FastAPI backend (ASK MIOT) — opt-in, default disabled |
 | [miot-web-site](/en/charts/modulariot/miot-web-site) | Marketing website |
 | [miot-modulith](/en/charts/miot-modulith) | Quarkus modulith backend — fleet, driver and resource management |
@@ -70,7 +69,6 @@ helm install modulariot microboxlabs/modulariot \
 | `miot-symptoms-engine.enabled` | Deploy a second `miot-modulith` instance as the symptom engine | `false` |
 | `miot-harness.enabled` | Deploy multi-agent harness | `false` |
 | `miot-dashboard-server.enabled` | Deploy the dashboard server | `false` |
-| `trama-server.enabled` | Deploy the Trama sharing server | `false` |
 
 ### Sub-chart Configuration
 
@@ -94,7 +92,6 @@ See individual chart documentation for all available parameters:
 - [miot-docs parameters](/en/charts/modulariot/miot-docs#parameters)
 - [miot-harness parameters](/en/charts/modulariot/miot-harness#parameters)
 - [miot-dashboard-server parameters](/en/charts/modulariot/miot-dashboard-server#parameters)
-- [trama-server parameters](/en/charts/modulariot/trama-server#parameters)
 - [miot-web-site parameters](/en/charts/modulariot/miot-web-site#parameters)
 - [miot-modulith parameters](/en/charts/miot-modulith#parameters)
 - [miot-symptoms-engine](/en/charts/miot-modulith#symptom-engine-instance): takes the `miot-modulith` parameters

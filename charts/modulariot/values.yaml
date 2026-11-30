@@ -125,13 +125,6 @@ miot-harness:
 miot-dashboard-server:
   enabled: false
 
-# Trama sharing server — shared boards, their live queries and the web viewer.
-# Default disabled: it holds a volume of uploaded connections and encrypted
-# credentials, and needs an identity provider and a key Secret.
-# Docs: https://microboxlabs.github.io/helm-charts/en/charts/modulariot/trama-server
-trama-server:
-  enabled: false
-
 # Langfuse development observability stack. This deploys stateful PostgreSQL,
 # Valkey, MinIO, and ClickHouse dependencies, so it remains opt-in.
 miot-observability:

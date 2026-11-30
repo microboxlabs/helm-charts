@@ -13,9 +13,6 @@ Enabled components:
 {{- if index .Values "miot-dashboard-server" "enabled" }}
   - Dashboard Server (miot-dashboard-server)
 {{- end }}
-{{- if index .Values "trama-server" "enabled" }}
-  - Trama sharing server (trama-server)
-{{- end }}
 
 1. Get the application URLs:
 
