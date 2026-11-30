@@ -2,7 +2,7 @@ apiVersion: v2
 name: modulariot
 description: An umbrella Helm chart for ModularIoT platform - includes docs, website, and main app
 type: application
-version: 0.15.0
+version: 0.16.0
 appVersion: "0.5.20"
 keywords:
   - modulariot
@@ -31,14 +31,19 @@ dependencies:
     repository: "file://../miot-app"
     condition: miot-app.enabled
   - name: miot-modulith
-    version: "0.8.0"
+    version: "0.9.0"
     repository: "file://../miot-modulith"
     condition: miot-modulith.enabled
   - name: miot-modulith
     alias: miot-symptoms-engine
-    version: "0.8.0"
+    version: "0.9.0"
     repository: "file://../miot-modulith"
     condition: miot-symptoms-engine.enabled
+  - name: miot-modulith
+    alias: miot-edge
+    version: "0.9.0"
+    repository: "file://../miot-modulith"
+    condition: miot-edge.enabled
   - name: miot-harness
     version: "0.8.0"
     repository: "file://../miot-harness"

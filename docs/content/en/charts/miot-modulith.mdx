@@ -218,6 +218,14 @@ The modulith uses both a JDBC datasource (Flyway migrations) and a reactive data
 | `autoscaling.maxReplicas` | Maximum replicas | `10` |
 | `autoscaling.targetCPUUtilizationPercentage` | Target CPU utilization | `80` |
 
+### PodDisruptionBudget Parameters
+
+| Parameter | Description | Default |
+|-----------|-------------|---------|
+| `podDisruptionBudget.enabled` | Render a `PodDisruptionBudget` for the Deployment | `false` |
+| `podDisruptionBudget.minAvailable` | `minAvailable` | `1` |
+| `podDisruptionBudget.maxUnavailable` | `maxUnavailable`; set `minAvailable: ""` to use it | `""` |
+
 ### KEDA Parameters
 
 Requires KEDA in the cluster (`keda.sh/v1alpha1`). When `keda.enabled` is true, the chart renders a `ScaledObject` for its Deployment and the Deployment has no `spec.replicas`. Rendering fails if `autoscaling.enabled` is also true, or if `keda.triggers` is empty.
@@ -535,6 +543,10 @@ Once deployed, the following endpoints are available:
 | `/q/swagger-ui` | Swagger UI |
 
 ## Upgrading
+
+### To 0.9.0
+
+- **New:** `podDisruptionBudget.*` renders a `PodDisruptionBudget` (default off).
 
 ### To 0.8.0
 

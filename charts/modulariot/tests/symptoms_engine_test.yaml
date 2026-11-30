@@ -52,7 +52,7 @@ tests:
       - template: charts/miot-symptoms-engine/templates/deployment.yaml
         equal:
           path: spec.template.metadata.labels["helm.sh/chart"]
-          value: miot-symptoms-engine-0.8.0
+          value: miot-symptoms-engine-0.9.0
       - template: charts/miot-symptoms-engine/templates/deployment.yaml
         equal:
           path: spec.selector.matchLabels["app.kubernetes.io/name"]

@@ -1,0 +1,43 @@
+---
+# Run `helm dependency build charts/modulariot` first.
+suite: miot-edge
+templates:
+  - charts/miot-edge/templates/deployment.yaml
+  - charts/miot-edge/templates/service.yaml
+  - charts/miot-edge/templates/pdb.yaml
+release:
+  name: rel
+tests:
+  - it: renders its own Deployment and Service with only the edge component on
+    set:
+      miot-edge.enabled: true
+      miot-edge.podDisruptionBudget.enabled: true
+    asserts:
+      - template: charts/miot-edge/templates/deployment.yaml
+        equal:
+          path: metadata.name
+          value: rel-miot-edge
+      - template: charts/miot-edge/templates/deployment.yaml
+        equal:
+          path: spec.replicas
+          value: 2
+      - template: charts/miot-edge/templates/deployment.yaml
+        contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: MIOT_COMPONENT_EDGE_ENABLED
+            value: "true"
+      - template: charts/miot-edge/templates/deployment.yaml
+        contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: MIOT_COMPONENT_FLEET_ENABLED
+            value: "false"
+      - template: charts/miot-edge/templates/service.yaml
+        equal:
+          path: metadata.name
+          value: rel-miot-edge
+      - template: charts/miot-edge/templates/pdb.yaml
+        equal:
+          path: spec.selector.matchLabels["app.kubernetes.io/name"]
+          value: miot-edge
