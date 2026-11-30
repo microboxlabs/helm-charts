@@ -64,7 +64,7 @@ miot-app:
 miot-modulith:
   enabled: true
   # Preserve existing manifests, including Pod labels, when the engine is off.
-  # The dependency/package version is 0.8.0 (see Chart.yaml).
+  # The dependency/package version is 0.9.0 (see Chart.yaml).
   chartLabelVersion: "0.6.2"
   image:
     repository: ghcr.io/microboxlabs/miot-srv
@@ -169,3 +169,37 @@ miot-symptoms-engine:
     migrateAtStart: false
   oidc:
     authServerUrl: ""
+
+# Edge ingest — a third instance of the miot-modulith chart (alias miot-edge).
+# Same image, own Deployment, Service and ServiceAccount named
+# <release>-miot-edge. Takes every miot-modulith value; database, auth and
+# messaging values are not copied from the miot-modulith block. The chart has
+# no components.edge toggle: set MIOT_COMPONENT_EDGE_ENABLED=true in env.
+miot-edge:
+  enabled: false
+  replicaCount: 2
+  image:
+    repository: ghcr.io/microboxlabs/miot-srv
+    tag: "latest"
+  components:
+    fleet:
+      enabled: false
+    tracking:
+      enabled: false
+    gateway:
+      enabled: false
+    integrations:
+      enabled: false
+    conversational:
+      enabled: false
+    symptoms:
+      enabled: false
+    trips:
+      enabled: false
+  flyway:
+    migrateAtStart: false
+  oidc:
+    authServerUrl: ""
+  env:
+    - name: MIOT_COMPONENT_EDGE_ENABLED
+      value: "true"

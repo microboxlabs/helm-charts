@@ -10,10 +10,13 @@ dependencies:
   version: 0.3.3
 - name: miot-modulith
   repository: file://../miot-modulith
-  version: 0.8.0
+  version: 0.9.0
 - name: miot-modulith
   repository: file://../miot-modulith
-  version: 0.8.0
+  version: 0.9.0
+- name: miot-modulith
+  repository: file://../miot-modulith
+  version: 0.9.0
 - name: miot-harness
   repository: file://../miot-harness
   version: 0.8.0
@@ -23,5 +26,5 @@ dependencies:
 - name: miot-dashboard-server
   repository: file://../miot-dashboard-server
   version: 0.1.2
-digest: sha256:7352b2551e63efbc9c27eaab3e83ad82b402e9fff89de71be58b70895d701e1b
-generated: "2026-11-29T22:16:35.464121-03:00"
+digest: sha256:afbae465508edf17f67c0f3556972250a0b33015a2a0735aa1116471806e5d32
+generated: "2026-11-30T11:12:36.977591-03:00"

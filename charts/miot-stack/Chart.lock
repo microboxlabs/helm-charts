@@ -7,6 +7,6 @@ dependencies:
   version: 0.3.3
 - name: miot-modulith
   repository: file://../miot-modulith
-  version: 0.8.0
-digest: sha256:f01db6fd94cdde4428002e884e0915f89c3e769c974bab6c9f59e965314b047c
-generated: "2026-11-07T22:49:15.305215745Z"
+  version: 0.9.0
+digest: sha256:fac8f2012cea1c05d2300ea55b38173a677787c5c5f6e45701bd9900c3b62935
+generated: "2026-11-30T11:12:34.627408-03:00"

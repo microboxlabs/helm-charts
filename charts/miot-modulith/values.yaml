@@ -117,6 +117,12 @@ autoscaling:
   targetCPUUtilizationPercentage: 80
   # targetMemoryUtilizationPercentage: 80
 
+# PodDisruptionBudget for the Deployment. Set minAvailable or maxUnavailable.
+podDisruptionBudget:
+  enabled: false
+  minAvailable: 1
+  maxUnavailable: ""
+
 # KEDA autoscaling. Renders a keda.sh/v1alpha1 ScaledObject for this
 # Deployment; requires KEDA in the cluster. Mutually exclusive with
 # autoscaling.enabled. When enabled, the Deployment omits spec.replicas so an

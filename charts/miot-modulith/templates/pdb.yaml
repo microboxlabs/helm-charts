@@ -1,0 +1,27 @@
+{{- if .Values.podDisruptionBudget.enabled }}
+{{- $min := .Values.podDisruptionBudget.minAvailable }}
+{{- $max := .Values.podDisruptionBudget.maxUnavailable }}
+{{- /* 0 is a valid value; only nil and "" mean unset. */}}
+{{- $hasMin := not (or (kindIs "invalid" $min) (eq (toString $min) "")) }}
+{{- $hasMax := not (or (kindIs "invalid" $max) (eq (toString $max) "")) }}
+{{- if and $hasMin $hasMax }}
+{{- fail "podDisruptionBudget: set minAvailable or maxUnavailable, not both" }}
+{{- end }}
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: {{ include "miot-modulith.fullname" . }}
+  labels:
+    {{- include "miot-modulith.labels" . | nindent 4 }}
+spec:
+  {{- if $hasMax }}
+  maxUnavailable: {{ $max }}
+  {{- else if $hasMin }}
+  minAvailable: {{ $min }}
+  {{- else }}
+  minAvailable: 1
+  {{- end }}
+  selector:
+    matchLabels:
+      {{- include "miot-modulith.selectorLabels" . | nindent 6 }}
+{{- end }}

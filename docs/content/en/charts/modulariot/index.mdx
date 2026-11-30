@@ -15,6 +15,7 @@ The umbrella chart includes the following sub-charts:
 | [miot-web-site](/en/charts/modulariot/miot-web-site) | Marketing website |
 | [miot-modulith](/en/charts/miot-modulith) | Quarkus modulith backend — fleet, driver and resource management |
 | [miot-symptoms-engine](/en/charts/miot-modulith#symptom-engine-instance) | Second `miot-modulith` instance that runs the symptoms component — opt-in, default disabled |
+| [miot-edge](#edge-instance) | Third `miot-modulith` instance that runs the edge ingest component — opt-in, default disabled |
 
 Each component can be enabled or disabled independently.
 
@@ -67,6 +68,7 @@ helm install modulariot microboxlabs/modulariot \
 | `miot-web-site.enabled` | Deploy website | `true` |
 | `miot-modulith.enabled` | Deploy Quarkus modulith backend | `true` |
 | `miot-symptoms-engine.enabled` | Deploy a second `miot-modulith` instance as the symptom engine | `false` |
+| `miot-edge.enabled` | Deploy a third `miot-modulith` instance as the edge ingest | `false` |
 | `miot-harness.enabled` | Deploy multi-agent harness | `false` |
 | `miot-dashboard-server.enabled` | Deploy the dashboard server | `false` |
 
@@ -137,6 +139,20 @@ miot-symptoms-engine:
 Replace the topic and subscription placeholders with the engine's values. If the metrics include partition suffixes in the `topic` label, use `topic=~"persistent://<tenant>/<namespace>/<topic>(-partition-[0-9]+)?"` to sum that topic's partitions; escape any regex metacharacters in the actual topic name. If partitions have a separate label, keep the exact topic filter above and let `sum` aggregate them.
 
 Values under `miot-modulith` are not copied to the engine. Give it its own database, auth, messaging and `symptoms` values. See [Symptom Engine Instance](/en/charts/miot-modulith#symptom-engine-instance).
+
+### Edge Instance
+
+`miot-edge` is the `miot-modulith` chart deployed under a third alias. It has its own Deployment, Service and ServiceAccount named `<release>-miot-edge`, and takes every `miot-modulith` parameter.
+
+| Umbrella default | Value |
+|------------------|-------|
+| `miot-edge.enabled` | `false` |
+| `miot-edge.replicaCount` | `2` |
+| `miot-edge.components.*.enabled` | `false` |
+| `miot-edge.env` | `MIOT_COMPONENT_EDGE_ENABLED=true` |
+| `miot-edge.flyway.migrateAtStart` | `false` |
+
+If you set `miot-edge.env`, keep `MIOT_COMPONENT_EDGE_ENABLED=true` in the list: Helm replaces lists.
 
 ## Example Configurations
 
