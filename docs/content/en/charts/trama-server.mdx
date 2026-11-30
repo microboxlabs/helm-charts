@@ -19,28 +19,42 @@ kubectl create secret generic trama-secret-key \
   --from-literal=secret-key="$(openssl rand -base64 48)"
 ```
 
-### Standalone
+Install it as its own release. The `modulariot` umbrella chart does not include it from 0.15.0.
 
 ```bash
-helm install trama microboxlabs/trama-server \
+helm upgrade --install trama microboxlabs/trama-server \
+  --set image.tag=<version or sha-short> \
   --set secretKey.existingSecret=trama-secret-key \
   --set publicBaseUrl=https://trama.example.com \
   --set oidc.issuer=https://issuer.example.com/ \
   --set oidc.audience={platform-app-client-id} \
-  --set oidc.viewer.clientId=platform-app-client-id
+  --set oidc.viewer.clientId=platform-app-client-id \
+  --atomic --wait --timeout 5m
 ```
 
-### As part of the umbrella chart
+### Resource names
 
-```bash
-helm install modulariot microboxlabs/modulariot \
-  --set trama-server.enabled=true \
-  --set trama-server.secretKey.existingSecret=trama-secret-key \
-  --set trama-server.publicBaseUrl=https://trama.example.com \
-  --set trama-server.oidc.issuer=https://issuer.example.com/ \
-  --set trama-server.oidc.audience={platform-app-client-id} \
-  --set trama-server.oidc.viewer.clientId=platform-app-client-id
-```
+| Release name | Objects are named |
+|--------------|-------------------|
+| Contains `trama` (`trama`, `prod-trama`) | The release name |
+| Contains `trama-server` | The release name |
+| Anything else (`prod`) | `<release>-trama-server` |
+| Any, with `fullnameOverride` | `fullnameOverride` |
+
+`nameOverride` turns off the `trama` rule: the name is `<release>-<nameOverride>`.
+
+### Reuse an existing claim and Secrets
+
+To move an installation to a new release without copying data, point the new release at the objects it should keep:
+
+| Value | Set to |
+|-------|--------|
+| `persistence.existingClaim` | The existing claim. The chart then renders no claim and never deletes it. |
+| `secretKey.existingSecret` | The existing key Secret. A new key makes stored credentials unreadable. |
+| `mapbox.existingSecret`, `downloads.releaseToken.existingSecret` | The existing Secrets, if used |
+| `ingress.tls[].secretName` | The existing TLS Secret, so cert-manager reuses the certificate |
+
+Stop the old Deployment before installing the new release: two pods must not open the same SQLite files. The claim is `ReadWriteOnce`.
 
 ## What the chart fixes
 
