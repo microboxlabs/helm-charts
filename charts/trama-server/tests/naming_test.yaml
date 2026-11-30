@@ -1,0 +1,87 @@
+---
+suite: trama-server names
+templates:
+  - deployment.yaml
+  - service.yaml
+  - pvc.yaml
+tests:
+  - it: uses a release name that contains "trama" as the full name
+    release:
+      name: prod-trama
+    asserts:
+      - equal:
+          path: metadata.name
+          value: prod-trama
+      - equal:
+          path: spec.selector["app.kubernetes.io/instance"]
+          value: prod-trama
+        template: service.yaml
+
+  - it: appends the chart name to any other release name
+    release:
+      name: prod
+    asserts:
+      - equal:
+          path: metadata.name
+          value: prod-trama-server
+
+  - it: keeps the full name of a release named after the chart
+    release:
+      name: trama-server
+    asserts:
+      - equal:
+          path: metadata.name
+          value: trama-server
+
+  - it: appends nameOverride even when the release name contains "trama"
+    release:
+      name: prod-trama
+    set:
+      nameOverride: sharing
+    asserts:
+      - equal:
+          path: metadata.name
+          value: prod-trama-sharing
+
+  - it: takes fullnameOverride for every object
+    release:
+      name: prod-trama
+    set:
+      fullnameOverride: old-trama-server
+    asserts:
+      - equal:
+          path: metadata.name
+          value: old-trama-server
+
+  - it: names the default key Secret after the full name
+    template: deployment.yaml
+    release:
+      name: prod-trama
+    asserts:
+      - contains:
+          path: spec.template.spec.volumes
+          content:
+            name: secret-key
+            secret:
+              secretName: prod-trama-secret-key
+              defaultMode: 0440
+              items:
+                - key: secret-key
+                  path: secret-key
+
+  - it: mounts an existing claim and renders none
+    release:
+      name: prod-trama
+    set:
+      persistence.existingClaim: old-trama-server
+    asserts:
+      - contains:
+          path: spec.template.spec.volumes
+          content:
+            name: data
+            persistentVolumeClaim:
+              claimName: old-trama-server
+        template: deployment.yaml
+      - hasDocuments:
+          count: 0
+        template: pvc.yaml
